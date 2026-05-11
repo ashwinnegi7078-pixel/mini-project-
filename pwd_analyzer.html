@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PWD_ANALYZER // CYBERPUNK</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100vh;
+    background: #04060d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,200,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,200,0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 3px,
+      rgba(0,0,0,0.1) 3px, rgba(0,0,0,0.1) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 520px;
+    max-width: 95vw;
+    background: #080b12;
+    border: 1px solid rgba(0,255,200,0.18);
+    border-top: 2px solid #00ffc8;
+    padding: 2.5rem 2rem 2rem;
+    border-radius: 4px;
+    box-shadow: 0 0 60px rgba(0,255,200,0.06), 0 0 120px rgba(0,0,0,0.6);
+  }
+
+  .cp-corner {
+    position: absolute;
+    width: 18px; height: 18px;
+    border-color: #00ffc8;
+    border-style: solid;
+    opacity: 0.5;
+  }
+  .cp-corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .cp-corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .cp-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .cp-corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.2rem;
+  }
+
+  .title {
+    font-family: 'Orbitron', monospace;
+    font-size: 26px;
+    font-weight: 900;
+    color: #00ffc8;
+    letter-spacing: 5px;
+    animation: pulseGlow 2.5s ease-in-out infinite;
+  }
+
+  .subtitle {
+    font-size: 10px;
+    color: #ff2d78;
+    letter-spacing: 3px;
+    margin-top: 5px;
+  }
+
+  @keyframes pulseGlow {
+    0%,100% { text-shadow: 0 0 18px rgba(0,255,200,0.45); }
+    50%      { text-shadow: 0 0 40px rgba(0,255,200,0.9), 0 0 70px rgba(0,255,200,0.25); }
+  }
+
+  .input-wrap {
+    position: relative;
+    margin-bottom: 1.6rem;
+  }
+
+  .cp-label {
+    display: block;
+    font-size: 10px;
+    color: #00ffc8;
+    letter-spacing: 2px;
+    margin-bottom: 7px;
+  }
+
+  .cp-input {
+    width: 100%;
+    background: rgba(0,255,200,0.03);
+    border: 1px solid rgba(0,255,200,0.25);
+    border-top: 2px solid #00ffc8;
+    color: #e0fff8;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 20px;
+    padding: 13px 56px 13px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 3px;
+    border-radius: 2px;
+    caret-color: #00ffc8;
+  }
+
+  .cp-input:focus {
+    border-color: #00ffc8;
+    box-shadow: 0 0 18px rgba(0,255,200,0.12), inset 0 0 8px rgba(0,255,200,0.03);
+  }
+
+  .cp-input::placeholder { color: rgba(0,255,200,0.2); letter-spacing: 1px; }
+
+  .toggle-btn {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    background: none;
+    border: none;
+    color: rgba(0,255,200,0.45);
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+    transition: color 0.2s;
+    padding: 0;
+  }
+  .toggle-btn:hover { color: #00ffc8; }
+
+  .bar-section { margin-bottom: 1.6rem; }
+
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .strength-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #333;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+
+  .score-text {
+    font-size: 11px;
+    color: rgba(0,255,200,0.4);
+    letter-spacing: 1px;
+  }
+
+  .bar-track {
+    height: 9px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0,255,200,0.12);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.45s cubic-bezier(.4,0,.2,1), background 0.4s, box-shadow 0.4s;
+    border-radius: 1px;
+    position: relative;
+  }
+
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 5px;
+    background: rgba(255,255,255,0.5);
+    filter: blur(2px);
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.6rem;
+  }
+
+  .chk {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-left: 2px solid transparent;
+    border-radius: 2px;
+    transition: all 0.25s;
+  }
+
+  .chk.pass {
+    border-left-color: #00ffc8;
+    background: rgba(0,255,200,0.04);
+  }
+
+  .chk.fail { border-left-color: rgba(255,45,120,0.25); }
+
+  .chk-icon { font-size: 14px; min-width: 14px; }
+
+  .chk-text {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+    transition: color 0.25s;
+  }
+
+  .chk.pass .chk-text { color: #00ffc8; }
+
+  .entropy-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.6rem;
+    padding: 11px 14px;
+    background: rgba(255,45,120,0.04);
+    border: 1px solid rgba(255,45,120,0.14);
+    border-left: 2px solid #ff2d78;
+    border-radius: 2px;
+  }
+
+  .ent-label {
+    font-size: 10px;
+    color: #ff2d78;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  .ent-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .ent-bits { font-size: 10px; color: rgba(255,255,255,0.25); letter-spacing: 1px; }
+
+  .crack-time {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    margin-left: auto;
+    letter-spacing: 1px;
+  }
+
+  .crack-hl { color: #ff2d78; font-size: 12px; }
+
+  .tip {
+    font-size: 11px;
+    color: rgba(0,255,200,0.4);
+    letter-spacing: 1px;
+    line-height: 1.7;
+    text-align: center;
+    min-height: 20px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(0,255,200,0.07);
+  }
+
+  .blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .footer {
+    text-align: center;
+    margin-top: 1.6rem;
+    font-size: 10px;
+    color: rgba(0,255,200,0.15);
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="cp-corner tl"></div>
+  <div class="cp-corner tr"></div>
+  <div class="cp-corner bl"></div>
+  <div class="cp-corner br"></div>
+
+  <div class="header">
+    <div class="title">PWD_ANALYZER</div>
+    <div class="subtitle">&gt;&gt; SECURITY LEVEL ASSESSMENT PROTOCOL &lt;&lt;</div>
+  </div>
+
+  <div class="input-wrap">
+    <span class="cp-label">&gt; ENTER_PASSWORD</span>
+    <input class="cp-input" type="password" id="pwdInput" placeholder="type to analyze..." autocomplete="off" spellcheck="false" />
+    <button class="toggle-btn" id="toggleBtn">SHOW</button>
+  </div>
+
+  <div class="bar-section">
+    <div class="bar-meta">
+      <span class="strength-text" id="strengthText">AWAITING INPUT</span>
+      <span class="score-text" id="scoreText">SCORE: 0/100</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="barFill"></div>
+    </div>
+  </div>
+
+  <div class="checks">
+    <div class="chk fail" id="chk-len">
+      <span class="chk-icon">○</span>
+      <span class="chk-text">LENGTH &gt;= 8</span>
+    </div>
+    <div class="chk fail" id="chk-upper">
+      <span class="chk-icon">○</span>
+      <span class="chk-text">UPPERCASE</span>
+    </div>
+    <div class="chk fail" id="chk-lower">
+      <span class="chk-icon">○</span>
+      <span class="chk-text">LOWERCASE</span>
+    </div>
+    <div class="chk fail" id="chk-num">
+      <span class="chk-icon">○</span>
+      <span class="chk-text">NUMBERS</span>
+    </div>
+    <div class="chk fail" id="chk-sym">
+      <span class="chk-icon">○</span>
+      <span class="chk-text">SYMBOLS</span>
+    </div>
+    <div class="chk fail" id="chk-long">
+      <span class="chk-icon">○</span>
+      <span class="chk-text">LENGTH &gt;= 16</span>
+    </div>
+  </div>
+
+  <div class="entropy-row">
+    <span class="ent-label">ENTROPY</span>
+    <span class="ent-val" id="entropyVal">0</span>
+    <span class="ent-bits">BITS</span>
+    <span class="crack-time" id="crackTime">CRACK: <span class="crack-hl">—</span></span>
+  </div>
+
+  <div class="tip" id="tipText"><span class="blink">_</span></div>
+
+  <div class="footer">// PWD_ANALYZER v1.0 — CLIENT-SIDE ONLY — NO DATA TRANSMITTED //</div>
+</div>
+
+<script>
+  const input       = document.getElementById('pwdInput');
+  const toggleBtn   = document.getElementById('toggleBtn');
+  const barFill     = document.getElementById('barFill');
+  const strengthText= document.getElementById('strengthText');
+  const scoreText   = document.getElementById('scoreText');
+  const entropyVal  = document.getElementById('entropyVal');
+  const crackTime   = document.getElementById('crackTime');
+  const tipText     = document.getElementById('tipText');
+
+  const COLORS = {
+    critical: '#ff2d78',
+    weak:     '#ff6b35',
+    fair:     '#ffd700',
+    good:     '#00e5ff',
+    strong:   '#00ffc8'
+  };
+
+  const LEVELS = [
+    { label: 'CRITICAL', min: 0,  color: COLORS.critical },
+    { label: 'WEAK',     min: 20, color: COLORS.weak     },
+    { label: 'FAIR',     min: 40, color: COLORS.fair     },
+    { label: 'GOOD',     min: 60, color: COLORS.good     },
+    { label: 'STRONG',   min: 80, color: COLORS.strong   },
+  ];
+
+  toggleBtn.addEventListener('click', () => {
+    const hidden = input.type === 'password';
+    input.type = hidden ? 'text' : 'password';
+    toggleBtn.textContent = hidden ? 'HIDE' : 'SHOW';
+  });
+
+  function calcEntropy(pwd) {
+    let pool = 0;
+    if (/[a-z]/.test(pwd)) pool += 26;
+    if (/[A-Z]/.test(pwd)) pool += 26;
+    if (/[0-9]/.test(pwd)) pool += 10;
+    if (/[^a-zA-Z0-9]/.test(pwd)) pool += 32;
+    return pool > 0 ? Math.floor(pwd.length * Math.log2(pool)) : 0;
+  }
+
+  function crackEstimate(bits) {
+    const gps  = 1e10;
+    const secs = Math.pow(2, bits) / gps / 2;
+    if (secs < 1)         return '<span class="crack-hl">INSTANT</span>';
+    if (secs < 60)        return `<span class="crack-hl">${secs.toFixed(0)}s</span>`;
+    if (secs < 3600)      return `<span class="crack-hl">${(secs/60).toFixed(0)} MIN</span>`;
+    if (secs < 86400)     return `<span class="crack-hl">${(secs/3600).toFixed(0)} HRS</span>`;
+    if (secs < 31536000)  return `<span class="crack-hl">${(secs/86400).toFixed(0)} DAYS</span>`;
+    const yrs = secs / 31536000;
+    if (yrs < 1e6)  return `<span class="crack-hl">${yrs.toFixed(0)} YRS</span>`;
+    if (yrs < 1e9)  return `<span class="crack-hl">${(yrs/1e6).toFixed(1)}M YRS</span>`;
+    return '<span class="crack-hl">HEAT DEATH</span>';
+  }
+
+  function setCheck(id, pass) {
+    const el = document.getElementById(id);
+    el.className = 'chk ' + (pass ? 'pass' : 'fail');
+    el.querySelector('.chk-icon').textContent = pass ? '◆' : '○';
+  }
+
+  function reset() {
+    barFill.style.width = '0%';
+    barFill.style.boxShadow = 'none';
+    strengthText.textContent = 'AWAITING INPUT';
+    strengthText.style.color = '#333';
+    strengthText.style.textShadow = 'none';
+    scoreText.textContent = 'SCORE: 0/100';
+    entropyVal.textContent = '0';
+    crackTime.innerHTML = 'CRACK: <span class="crack-hl">—</span>';
+    tipText.innerHTML = '<span class="blink">_</span>';
+    ['chk-len','chk-upper','chk-lower','chk-num','chk-sym','chk-long']
+      .forEach(id => setCheck(id, false));
+  }
+
+  function analyze(pwd) {
+    const hasLen8  = pwd.length >= 8;
+    const hasLen16 = pwd.length >= 16;
+    const hasUpper = /[A-Z]/.test(pwd);
+    const hasLower = /[a-z]/.test(pwd);
+    const hasNum   = /[0-9]/.test(pwd);
+    const hasSym   = /[^a-zA-Z0-9]/.test(pwd);
+
+    setCheck('chk-len',   hasLen8);
+    setCheck('chk-upper', hasUpper);
+    setCheck('chk-lower', hasLower);
+    setCheck('chk-num',   hasNum);
+    setCheck('chk-sym',   hasSym);
+    setCheck('chk-long',  hasLen16);
+
+    let score = 0;
+    if (hasLen8)  score += 15;
+    if (hasLen16) score += 20;
+    if (hasUpper) score += 15;
+    if (hasLower) score += 10;
+    if (hasNum)   score += 15;
+    if (hasSym)   score += 20;
+    score = Math.min(Math.round(score + Math.min(pwd.length * 0.3, 5)), 100);
+
+    const bits = calcEntropy(pwd);
+    let level = LEVELS[0];
+    for (const l of LEVELS) { if (score >= l.min) level = l; }
+
+    barFill.style.width      = score + '%';
+    barFill.style.background = level.color;
+    barFill.style.boxShadow  = `0 0 10px ${level.color}55`;
+
+    strengthText.textContent  = level.label;
+    strengthText.style.color  = level.color;
+    strengthText.style.textShadow = `0 0 14px ${level.color}88`;
+
+    scoreText.textContent = `SCORE: ${score}/100`;
+    entropyVal.textContent = bits;
+    crackTime.innerHTML = `CRACK: ${crackEstimate(bits)}`;
+
+    if (!hasLen8)       tipText.textContent = '// increase length — longer passwords dominate entropy';
+    else if (!hasUpper) tipText.textContent = '// mix UPPER and lower case letters';
+    else if (!hasNum)   tipText.textContent = '// inject numbers into the sequence';
+    else if (!hasSym)   tipText.textContent = '// add symbols: !@#$%^&* to harden the key';
+    else if (!hasLen16) tipText.textContent = '// boost to 16+ chars for elite-tier security';
+    else                tipText.textContent = '// optimal — threat resistance: maximum //';
+  }
+
+  input.addEventListener('input', () => {
+    input.value ? analyze(input.value) : reset();
+  });
+</script>
+</body>
+</html>
